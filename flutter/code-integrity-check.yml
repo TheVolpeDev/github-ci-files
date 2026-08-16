@@ -1,0 +1,99 @@
+name: Integrity PR CI
+
+on:
+  pull_request:
+
+jobs:
+  flutter_setup:
+    name: Setup Flutter
+    runs-on: ubuntu-latest
+    outputs:
+      flutter-version: ${{ steps.flutter-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - id: flutter-version
+        run: |
+          version=$(flutter --version | head -n 1 | awk '{print $2}')
+          echo "version=$version" >> $GITHUB_OUTPUT
+
+  format:
+    name: Check Format
+    needs: flutter_setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Run Format Check
+        run: dart format --output=none --set-exit-if-changed .
+
+  analyze:
+    name: Static Analysis
+    needs: [flutter_setup, format]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Run `flutter analyze`
+        run: flutter analyze
+
+  test:
+    name: Run Unit Tests
+    needs: analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Run tests
+        run: flutter test
+
+  build_android:
+    name: Build Android App
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build Android APK
+        run: flutter build apk --debug
+
+  build_ios:
+    name: Build iOS App
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build iOS (no codesign)
+        run: flutter build ios --no-codesign
