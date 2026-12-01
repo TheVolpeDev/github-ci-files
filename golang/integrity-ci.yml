@@ -1,0 +1,74 @@
+name: Integrity CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format-check:
+    name: Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Golang Env
+        uses: actions/setup-go@v4
+        with:
+          go-version-file: go.mod
+
+      - name: Check Formatting
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            echo "The following files are not properly formatted, run go fmt to properly format the codebase and re commit"
+            echo "$files"
+            exit 1
+          fi
+
+  compile-check:
+    name: Compile Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Golang Env
+        uses: actions/setup-go@v4
+        with:
+          go-version-file: go.mod
+
+      - name: Check Compile Errors
+        run: go build ./...
+
+  static-analysis:
+    name: Static Analysis Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Golang Env
+        uses: actions/setup-go@v4
+        with:
+          go-version-file: go.mod
+
+      - name: Run Static Analysis
+        run: go vet ./...
+
+  test-check:
+    name: Test Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Golang Env
+        uses: actions/setup-go@v4
+        with:
+          go-version-file: go.mod
+
+      - name: Run Tests
+        run: go test ./...
